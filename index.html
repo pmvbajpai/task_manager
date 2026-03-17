@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TaskFlow — Task Manager</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=Instrument+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f5f2eb;
+    --surface: #ffffff;
+    --surface2: #f0ece3;
+    --border: #e0d8cc;
+    --border2: #ccc4b4;
+    --text: #1a1714;
+    --muted: #8a8070;
+    --accent: #2d5a27;
+    --accent-light: #e8f2e6;
+    --accent2: #c8622a;
+    --danger: #c0392b;
+    --danger-light: #fdf0ef;
+    --pending: #b07d2a;
+    --pending-light: #fef9ed;
+    --completed: #2d5a27;
+    --completed-light: #e8f2e6;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Instrument Sans', sans-serif;
+    min-height: 100vh;
+  }
+
+  /* ── AUTH ── */
+  .auth-wrap {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 2rem;
+  }
+
+  .auth-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 3rem;
+    width: 100%;
+    max-width: 440px;
+    box-shadow: 0 4px 40px rgba(0,0,0,0.06);
+  }
+
+  .auth-logo { font-family: 'Syne', sans-serif; font-size: 28px; font-weight: 800; color: var(--accent); margin-bottom: 4px; }
+  .auth-logo span { color: var(--accent2); }
+  .auth-tagline { font-size: 13px; color: var(--muted); margin-bottom: 2rem; }
+
+  .auth-tabs { display: flex; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; margin-bottom: 2rem; }
+  .auth-tab { flex: 1; padding: 10px; text-align: center; font-size: 13px; font-weight: 500; cursor: pointer; background: transparent; border: none; color: var(--muted); font-family: 'Instrument Sans', sans-serif; transition: all 0.2s; }
+  .auth-tab.active { background: var(--accent); color: white; }
+
+  .form-group { display: flex; flex-direction: column; gap: 6px; margin-bottom: 1rem; }
+  .form-group label { font-size: 12px; font-weight: 500; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
+  .form-group input { background: var(--surface2); border: 1px solid var(--border); border-radius: 10px; padding: 0.75rem 1rem; font-size: 14px; font-family: 'Instrument Sans', sans-serif; color: var(--text); outline: none; transition: border-color 0.2s; }
+  .form-group input:focus { border-color: var(--accent); }
+
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 0.8rem 1.4rem; border-radius: 10px; border: none; font-family: 'Instrument Sans', sans-serif; font-size: 14px; font-weight: 500; cursor: pointer; transition: all 0.15s; }
+  .btn-primary { background: var(--accent); color: white; width: 100%; margin-top: 0.5rem; }
+  .btn-primary:hover { background: #234a1f; }
+  .btn-primary:disabled { opacity: 0.6; cursor: not-allowed; }
+  .btn-outline { background: transparent; border: 1px solid var(--border2); color: var(--text); }
+  .btn-outline:hover { background: var(--surface2); }
+  .btn-danger { background: var(--danger-light); border: 1px solid #e8c0bc; color: var(--danger); }
+  .btn-danger:hover { background: #fbe8e6; }
+  .btn-sm { padding: 5px 12px; font-size: 12px; border-radius: 7px; }
+
+  .alert { border-radius: 8px; padding: 10px 14px; font-size: 13px; margin-bottom: 1rem; display: none; }
+  .alert-error { background: var(--danger-light); border: 1px solid #e8c0bc; color: var(--danger); }
+  .alert-success { background: var(--completed-light); border: 1px solid #c0debb; color: var(--completed); }
+
+  /* ── APP ── */
+  .app-wrap { display: none; flex-direction: column; min-height: 100vh; }
+
+  .topbar { background: var(--surface); border-bottom: 1px solid var(--border); padding: 0 2rem; height: 60px; display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 50; }
+  .topbar-logo { font-family: 'Syne', sans-serif; font-size: 20px; font-weight: 800; color: var(--accent); }
+  .topbar-logo span { color: var(--accent2); }
+  .topbar-right { display: flex; align-items: center; gap: 12px; }
+
+  .user-pill { display: flex; align-items: center; gap: 8px; background: var(--surface2); border: 1px solid var(--border); border-radius: 20px; padding: 5px 12px 5px 6px; font-size: 13px; font-weight: 500; }
+  .user-avatar { width: 26px; height: 26px; border-radius: 50%; background: var(--accent); color: white; font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center; font-family: 'Syne', sans-serif; }
+
+  .logout-btn { background: none; border: 1px solid var(--border2); border-radius: 8px; padding: 6px 12px; font-size: 12px; font-family: 'Instrument Sans', sans-serif; color: var(--muted); cursor: pointer; transition: all 0.15s; }
+  .logout-btn:hover { color: var(--danger); border-color: #e8c0bc; background: var(--danger-light); }
+
+  .app-body { flex: 1; padding: 2rem; max-width: 860px; width: 100%; margin: 0 auto; }
+
+  .stats-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 2rem; }
+  .stat-box { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 1.2rem 1.4rem; }
+  .stat-box .stat-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin-bottom: 6px; }
+  .stat-box .stat-num { font-family: 'Syne', sans-serif; font-size: 34px; font-weight: 700; color: var(--text); line-height: 1; }
+  .stat-box.pending .stat-num { color: var(--pending); }
+  .stat-box.done .stat-num { color: var(--completed); }
+
+  .add-section { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 1.5rem; margin-bottom: 1.5rem; }
+  .section-title { font-family: 'Syne', sans-serif; font-size: 13px; font-weight: 700; color: var(--text); margin-bottom: 1rem; text-transform: uppercase; letter-spacing: 0.05em; }
+
+  .add-row { display: flex; gap: 10px; }
+  .add-row input { flex: 1; background: var(--surface2); border: 1px solid var(--border); border-radius: 10px; padding: 0.7rem 1rem; font-size: 14px; font-family: 'Instrument Sans', sans-serif; color: var(--text); outline: none; transition: border-color 0.2s; }
+  .add-row input:focus { border-color: var(--accent); }
+  .add-row input::placeholder { color: var(--muted); }
+
+  .filter-bar { display: flex; gap: 8px; margin-bottom: 1rem; }
+  .filter-btn { padding: 6px 16px; border-radius: 20px; border: 1px solid var(--border); background: transparent; font-size: 13px; font-family: 'Instrument Sans', sans-serif; color: var(--muted); cursor: pointer; transition: all 0.15s; }
+  .filter-btn.active { background: var(--text); color: white; border-color: var(--text); }
+  .filter-btn:hover:not(.active) { background: var(--surface2); color: var(--text); }
+
+  .task-list { display: flex; flex-direction: column; gap: 10px; }
+
+  .task-card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 1rem 1.25rem; display: flex; align-items: center; gap: 14px; transition: border-color 0.15s; animation: slideIn 0.2s ease; }
+  @keyframes slideIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+  .task-card:hover { border-color: var(--border2); }
+  .task-card.completed { opacity: 0.7; }
+
+  .task-check { width: 22px; height: 22px; border-radius: 6px; border: 2px solid var(--border2); flex-shrink: 0; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all 0.15s; background: transparent; }
+  .task-check:hover { border-color: var(--accent); }
+  .task-check.checked { background: var(--accent); border-color: var(--accent); }
+  .task-check.checked::after { content: '✓'; color: white; font-size: 12px; font-weight: 700; }
+
+  .task-info { flex: 1; min-width: 0; }
+  .task-desc { font-size: 15px; font-weight: 500; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .task-card.completed .task-desc { text-decoration: line-through; color: var(--muted); }
+  .task-meta { font-size: 12px; color: var(--muted); margin-top: 3px; }
+
+  .status-badge { display: inline-flex; align-items: center; padding: 3px 10px; border-radius: 20px; font-size: 11px; font-weight: 600; flex-shrink: 0; }
+  .status-badge.pending { background: var(--pending-light); color: var(--pending); border: 1px solid #f0ddb0; }
+  .status-badge.completed { background: var(--completed-light); color: var(--completed); border: 1px solid #c0debb; }
+
+  .task-actions { display: flex; gap: 6px; flex-shrink: 0; }
+
+  .empty-state { text-align: center; padding: 3rem; color: var(--muted); font-size: 14px; background: var(--surface); border: 1px dashed var(--border2); border-radius: 14px; }
+
+  /* MODAL */
+  .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.35); display: flex; align-items: center; justify-content: center; z-index: 200; padding: 1rem; opacity: 0; pointer-events: none; transition: opacity 0.2s; }
+  .modal-overlay.show { opacity: 1; pointer-events: all; }
+  .modal { background: var(--surface); border-radius: 16px; padding: 2rem; width: 100%; max-width: 400px; transform: scale(0.95); transition: transform 0.2s; }
+  .modal-overlay.show .modal { transform: scale(1); }
+  .modal h3 { font-family: 'Syne', sans-serif; font-size: 18px; font-weight: 700; margin-bottom: 8px; }
+  .modal p { font-size: 14px; color: var(--muted); margin-bottom: 1.5rem; }
+  .modal-btns { display: flex; gap: 10px; justify-content: flex-end; }
+
+  /* TOAST */
+  .toast { position: fixed; bottom: 2rem; right: 2rem; border-radius: 10px; padding: 12px 18px; font-size: 13px; font-family: 'Instrument Sans', sans-serif; z-index: 999; transform: translateY(80px); opacity: 0; transition: all 0.3s ease; max-width: 300px; }
+  .toast.show { transform: translateY(0); opacity: 1; }
+  .toast.success { background: var(--accent); color: white; }
+  .toast.error { background: var(--danger); color: white; }
+
+  ::-webkit-scrollbar { width: 5px; }
+  ::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 3px; }
+</style>
+</head>
+<body>
+
+<!-- AUTH -->
+<div class="auth-wrap" id="auth-screen">
+  <div class="auth-card">
+    <div class="auth-logo">Task<span>Flow</span></div>
+    <div class="auth-tagline">Your personal task manager. Sign in to continue.</div>
+
+    <div class="auth-tabs">
+      <button class="auth-tab active" onclick="switchTab('login')">Login</button>
+      <button class="auth-tab" onclick="switchTab('register')">Register</button>
+    </div>
+
+    <div id="auth-alert" class="alert"></div>
+
+    <!-- LOGIN -->
+    <div id="login-form">
+      <div class="form-group">
+        <label>Username</label>
+        <input type="text" id="login-user" placeholder="Enter your username">
+      </div>
+      <div class="form-group">
+        <label>Password</label>
+        <input type="password" id="login-pass" placeholder="Enter your password">
+      </div>
+      <button class="btn btn-primary" id="login-btn" onclick="login()">Login</button>
+    </div>
+
+    <!-- REGISTER -->
+    <div id="register-form" style="display:none">
+      <div class="form-group">
+        <label>Choose a Username</label>
+        <input type="text" id="reg-user" placeholder="Min. 3 characters">
+      </div>
+      <div class="form-group">
+        <label>Password</label>
+        <input type="password" id="reg-pass" placeholder="Min. 4 characters">
+      </div>
+      <div class="form-group">
+        <label>Confirm Password</label>
+        <input type="password" id="reg-confirm" placeholder="Repeat your password">
+      </div>
+      <button class="btn btn-primary" id="reg-btn" onclick="register()">Create Account</button>
+    </div>
+  </div>
+</div>
+
+<!-- APP -->
+<div class="app-wrap" id="app-screen">
+  <div class="topbar">
+    <div class="topbar-logo">Task<span>Flow</span></div>
+    <div class="topbar-right">
+      <div class="user-pill">
+        <div class="user-avatar" id="user-avatar">?</div>
+        <span id="user-label">User</span>
+      </div>
+      <button class="logout-btn" onclick="showLogoutModal()">Logout</button>
+    </div>
+  </div>
+
+  <div class="app-body">
+    <div class="stats-row">
+      <div class="stat-box"><div class="stat-label">Total Tasks</div><div class="stat-num" id="stat-total">0</div></div>
+      <div class="stat-box pending"><div class="stat-label">Pending</div><div class="stat-num" id="stat-pending">0</div></div>
+      <div class="stat-box done"><div class="stat-label">Completed</div><div class="stat-num" id="stat-done">0</div></div>
+    </div>
+
+    <div class="add-section">
+      <div class="section-title">Add New Task</div>
+      <div class="add-row">
+        <input type="text" id="task-input" placeholder="Describe your task..." maxlength="200">
+        <button class="btn btn-primary" style="width:auto;white-space:nowrap" onclick="addTask()">+ Add Task</button>
+      </div>
+    </div>
+
+    <div class="filter-bar">
+      <button class="filter-btn active" onclick="setFilter('all', this)">All</button>
+      <button class="filter-btn" onclick="setFilter('pending', this)">Pending</button>
+      <button class="filter-btn" onclick="setFilter('completed', this)">Completed</button>
+    </div>
+
+    <div class="task-list" id="task-list"></div>
+  </div>
+</div>
+
+<!-- DELETE MODAL -->
+<div class="modal-overlay" id="delete-modal">
+  <div class="modal">
+    <h3>Delete Task?</h3>
+    <p id="delete-modal-desc">This cannot be undone.</p>
+    <div class="modal-btns">
+      <button class="btn btn-outline" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-danger" onclick="confirmDelete()">Delete</button>
+    </div>
+  </div>
+</div>
+
+<!-- LOGOUT MODAL -->
+<div class="modal-overlay" id="logout-modal">
+  <div class="modal">
+    <h3>Log out?</h3>
+    <p>You'll need to sign in again to access your tasks.</p>
+    <div class="modal-btns">
+      <button class="btn btn-outline" onclick="closeModal()">Stay</button>
+      <button class="btn btn-danger" onclick="logout()">Logout</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  const API = '/api';
+  let currentFilter = 'all';
+  let allTasks = [];
+  let pendingDeleteId = null;
+
+  // ── INIT ──────────────────────────────────────────────────
+  window.onload = async () => {
+    try {
+      const res = await fetch(`${API}/me`, { credentials: 'include' });
+      if (res.ok) {
+        const data = await res.json();
+        enterApp(data.username);
+      }
+    } catch (_) {}
+  };
+
+  // ── AUTH TAB ─────────────────────────────────────────────
+  function switchTab(tab) {
+    document.getElementById('login-form').style.display = tab === 'login' ? '' : 'none';
+    document.getElementById('register-form').style.display = tab === 'register' ? '' : 'none';
+    document.querySelectorAll('.auth-tab').forEach((t, i) => {
+      t.classList.toggle('active', (i === 0 && tab === 'login') || (i === 1 && tab === 'register'));
+    });
+    hideAlert();
+  }
+
+  function showAlert(msg, type = 'error') {
+    const el = document.getElementById('auth-alert');
+    el.textContent = msg;
+    el.className = 'alert alert-' + type;
+    el.style.display = 'block';
+  }
+
+  function hideAlert() {
+    document.getElementById('auth-alert').style.display = 'none';
+  }
+
+  // ── REGISTER ─────────────────────────────────────────────
+  async function register() {
+    const username = document.getElementById('reg-user').value.trim();
+    const password = document.getElementById('reg-pass').value;
+    const confirm = document.getElementById('reg-confirm').value;
+
+    if (password !== confirm) { showAlert('Passwords do not match.'); return; }
+
+    const btn = document.getElementById('reg-btn');
+    btn.disabled = true; btn.textContent = 'Creating...';
+
+    try {
+      const res = await fetch(`${API}/register`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username, password }),
+        credentials: 'include'
+      });
+      const data = await res.json();
+      if (!res.ok) { showAlert(data.error); return; }
+      showAlert('Account created! You can now log in.', 'success');
+      switchTab('login');
+      document.getElementById('login-user').value = username;
+    } catch (_) {
+      showAlert('Cannot connect to server. Make sure app.py is running.');
+    } finally {
+      btn.disabled = false; btn.textContent = 'Create Account';
+    }
+  }
+
+  // ── LOGIN ─────────────────────────────────────────────────
+  async function login() {
+    const username = document.getElementById('login-user').value.trim();
+    const password = document.getElementById('login-pass').value;
+
+    const btn = document.getElementById('login-btn');
+    btn.disabled = true; btn.textContent = 'Logging in...';
+
+    try {
+      const res = await fetch(`${API}/login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username, password }),
+        credentials: 'include'
+      });
+      const data = await res.json();
+      if (!res.ok) { showAlert(data.error); return; }
+      enterApp(data.username);
+      document.getElementById('login-pass').value = '';
+    } catch (_) {
+      showAlert('Cannot connect to server. Make sure app.py is running.');
+    } finally {
+      btn.disabled = false; btn.textContent = 'Login';
+    }
+  }
+
+  function enterApp(username) {
+    document.getElementById('auth-screen').style.display = 'none';
+    document.getElementById('app-screen').style.display = 'flex';
+    document.getElementById('user-label').textContent = username;
+    document.getElementById('user-avatar').textContent = username[0].toUpperCase();
+    loadTasks();
+    toast('Welcome, ' + username + '!', 'success');
+  }
+
+  // ── LOGOUT ────────────────────────────────────────────────
+  function showLogoutModal() {
+    document.getElementById('logout-modal').classList.add('show');
+  }
+
+  async function logout() {
+    closeModal();
+    await fetch(`${API}/logout`, { method: 'POST', credentials: 'include' });
+    allTasks = [];
+    document.getElementById('app-screen').style.display = 'none';
+    document.getElementById('auth-screen').style.display = 'flex';
+    document.getElementById('login-user').value = '';
+    document.getElementById('login-pass').value = '';
+    hideAlert();
+  }
+
+  // ── TASKS ─────────────────────────────────────────────────
+  async function loadTasks() {
+    try {
+      const res = await fetch(`${API}/tasks`, { credentials: 'include' });
+      allTasks = await res.json();
+      renderTasks();
+    } catch (_) {
+      toast('Could not load tasks.', 'error');
+    }
+  }
+
+  async function addTask() {
+    const input = document.getElementById('task-input');
+    const description = input.value.trim();
+    if (!description) { toast('Please enter a task description.', 'error'); return; }
+
+    try {
+      const res = await fetch(`${API}/tasks`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ description }),
+        credentials: 'include'
+      });
+      const data = await res.json();
+      if (!res.ok) { toast(data.error, 'error'); return; }
+      allTasks.push(data.task);
+      input.value = '';
+      renderTasks();
+      toast('Task added!', 'success');
+    } catch (_) {
+      toast('Failed to add task.', 'error');
+    }
+  }
+
+  async function toggleComplete(id) {
+    try {
+      const res = await fetch(`${API}/tasks/${id}/complete`, {
+        method: 'PATCH', credentials: 'include'
+      });
+      const data = await res.json();
+      if (!res.ok) { toast(data.error, 'error'); return; }
+      const task = allTasks.find(t => t.id === id);
+      if (task) task.status = data.task.status;
+      renderTasks();
+      toast(data.task.status === 'Completed' ? 'Marked as completed!' : 'Marked as pending.', 'success');
+    } catch (_) {
+      toast('Failed to update task.', 'error');
+    }
+  }
+
+  function deleteTask(id) {
+    const task = allTasks.find(t => t.id === id);
+    if (!task) return;
+    pendingDeleteId = id;
+    document.getElementById('delete-modal-desc').textContent =
+      'Delete "' + task.description.substring(0, 55) + (task.description.length > 55 ? '...' : '') + '"?';
+    document.getElementById('delete-modal').classList.add('show');
+  }
+
+  async function confirmDelete() {
+    if (!pendingDeleteId) return;
+    const id = pendingDeleteId;
+    closeModal();
+    try {
+      const res = await fetch(`${API}/tasks/${id}`, { method: 'DELETE', credentials: 'include' });
+      if (!res.ok) { toast('Failed to delete task.', 'error'); return; }
+      allTasks = allTasks.filter(t => t.id !== id);
+      renderTasks();
+      toast('Task deleted.', 'success');
+    } catch (_) {
+      toast('Failed to delete task.', 'error');
+    }
+  }
+
+  // ── FILTER & RENDER ───────────────────────────────────────
+  function setFilter(filter, btn) {
+    currentFilter = filter;
+    document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    renderTasks();
+  }
+
+  function renderTasks() {
+    const total = allTasks.length;
+    const pending = allTasks.filter(t => t.status === 'Pending').length;
+    document.getElementById('stat-total').textContent = total;
+    document.getElementById('stat-pending').textContent = pending;
+    document.getElementById('stat-done').textContent = total - pending;
+
+    let filtered = allTasks;
+    if (currentFilter === 'pending') filtered = allTasks.filter(t => t.status === 'Pending');
+    if (currentFilter === 'completed') filtered = allTasks.filter(t => t.status === 'Completed');
+
+    const list = document.getElementById('task-list');
+    if (!filtered.length) {
+      const msg = currentFilter === 'all' ? 'No tasks yet. Add one above!' :
+                  currentFilter === 'pending' ? 'No pending tasks.' : 'No completed tasks yet.';
+      list.innerHTML = `<div class="empty-state">${msg}</div>`;
+      return;
+    }
+
+    list.innerHTML = [...filtered].reverse().map(task => {
+      const isCompleted = task.status === 'Completed';
+      return `<div class="task-card ${isCompleted ? 'completed' : ''}">
+        <div class="task-check ${isCompleted ? 'checked' : ''}" onclick="toggleComplete(${task.id})"></div>
+        <div class="task-info">
+          <div class="task-desc" title="${esc(task.description)}">${esc(task.description)}</div>
+          <div class="task-meta">Task #${task.id} &middot; ${task.created_at}</div>
+        </div>
+        <span class="status-badge ${isCompleted ? 'completed' : 'pending'}">${task.status}</span>
+        <div class="task-actions">
+          <button class="btn btn-danger btn-sm" onclick="deleteTask(${task.id})">Delete</button>
+        </div>
+      </div>`;
+    }).join('');
+  }
+
+  // ── HELPERS ───────────────────────────────────────────────
+  function closeModal() {
+    document.querySelectorAll('.modal-overlay').forEach(m => m.classList.remove('show'));
+    pendingDeleteId = null;
+  }
+
+  let toastTimer;
+  function toast(msg, type = 'success') {
+    const el = document.getElementById('toast');
+    el.textContent = msg; el.className = 'toast show ' + type;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { el.className = 'toast'; }, 3000);
+  }
+
+  function esc(str) {
+    return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Enter') {
+      if (document.activeElement === document.getElementById('task-input')) addTask();
+      if (['login-user','login-pass'].includes(document.activeElement.id)) login();
+      if (['reg-user','reg-pass','reg-confirm'].includes(document.activeElement.id)) register();
+    }
+    if (e.key === 'Escape') closeModal();
+  });
+</script>
+</body>
+</html>
